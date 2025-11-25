@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>JWT Demo Login</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+        .block {
+            border: 1px solid #ccc;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        input {
+            padding: 6px;
+            margin: 4px 0;
+            width: 250px;
+        }
+        button {
+            padding: 8px 16px;
+            margin-top: 10px;
+        }
+        pre {
+            background: #f3f3f3;
+            padding: 12px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+
+<h2>JWT Demo - Simple Login Page</h2>
+
+<div class="block">
+    <h3>1. Login</h3>
+    <label>Username:</label><br>
+    <input id="username" type="text" value="admin"><br>
+    <label>Password:</label><br>
+    <input id="password" type="password" value="password123"><br>
+
+    <button onclick="login()">Login</button>
+
+    <h4>Response:</h4>
+    <pre id="loginResponse"></pre>
+</div>
+
+<div class="block">
+    <h3>2. Stored Tokens</h3>
+    <p><strong>Access Token:</strong></p>
+    <pre id="accessTokenBox"></pre>
+
+    <p><strong>Refresh Token:</strong></p>
+    <pre id="refreshTokenBox"></pre>
+</div>
+
+<div class="block">
+    <h3>3. Call Protected Endpoint</h3>
+    <button onclick="callProtected()">Send request to /protected</button>
+    <pre id="protectedResponse"></pre>
+</div>
+
+<div class="block">
+    <h3>4. Refresh Access Token</h3>
+    <button onclick="callRefreshToken()">Send request to /refresh</button>
+    <pre id="refreshResponse"></pre>
+</div>
+
+<script>
+    // Store tokens
+    let accessToken = "";
+    let refreshToken = "";
+
+    // ------------------ LOGIN ------------------
+    async function login() {
+        const body = {
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value
+        };
+
+        const response = await fetch("/api/login", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(body)
+        });
+
+        const data = await response.json();
+        document.getElementById("loginResponse").textContent =
+            JSON.stringify(data, null, 2);
+
+        if (data.access_token) {
+            accessToken = data.access_token;
+            refreshToken = data.refresh_token;
+
+            document.getElementById("accessTokenBox").textContent = accessToken;
+            document.getElementById("refreshTokenBox").textContent = refreshToken;
+        }
+    }
+
+    // ------------------ PROTECTED ------------------
+    async function callProtected() {
+        const response = await fetch("/api/protected", {
+            method: "GET",
+            headers: { "Authorization": "Bearer " + accessToken }
+        });
+
+        const text = await response.text();
+        document.getElementById("protectedResponse").textContent = text;
+    }
+
+    // ------------------ REFRESH TOKEN ------------------
+    // Renamed function to avoid conflict with variable refreshToken
+    async function callRefreshToken() {
+        const response = await fetch("/api/refresh", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + refreshToken }
+        });
+
+        const data = await response.json();
+        document.getElementById("refreshResponse").textContent =
+            JSON.stringify(data, null, 2);
+
+        if (data.access_token) {
+            accessToken = data.access_token;
+            document.getElementById("accessTokenBox").textContent = accessToken;
+        }
+    }
+</script>
+
+</body>
+</html>
